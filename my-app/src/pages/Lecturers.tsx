@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { LectureNavBar } from "@/components/LectureNavBar";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { getAllApplications, updateApplication } from "../services/api";
+import { Application } from "../types/Application"; // Import from types
 
 const availableCourses = [
   { code: "COSC1001", name: "Full Stack Development" },
@@ -10,78 +12,102 @@ const availableCourses = [
   { code: "COSC1004", name: "Database Systems" }
 ];
 
-const STORAGE_KEY = "tt_applicants"; //use the same storage key as tutors page
+// Remove localStorage key as we will use the backend API
+// const STORAGE_KEY = "tt_applicants";
 
-export type Application = {
-  applicationId: number;
-  name: string;
-  courseCode: string;
-  role: "Tutor" | "Lab Assistant";
-  availability: "Full-Time" | "Part-Time";
-  skills: string[];
-  academicCredentials: string;
-  previousRoles?: string[];
-  rank?: number;
-  comment?: string;
-};
+// Remove the local Application type definition as we will import from types
+// export type Application = { ... }
 
 export default function LecturerPage() {
   const [applications, setApplications] = useState<Application[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortKey, setSortKey] = useState<"courseCode" | "availability">("courseCode");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   
-  //Load data on page open
+  // Load data from backend API on page open
   useEffect(() => {
-    const syncWithStorage = () => {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored);
-          if (Array.isArray(parsed)) {
-            //console.log("Applications loaded from localStorage");
-            setApplications(parsed);
-          }
-        } catch (err) {
-          console.error("Failed to parse applications:", err);
-          setApplications([]);
-        }
-      } else {
+    const fetchApplications = async () => {
+      try {
+        const data = await getAllApplications();
+        // Assuming application object from backend has courseCode and other fields needed for display/filtering
+        setApplications(data);
+      } catch (err: any) {
+        console.error("Failed to fetch applications:", err);
+        setError("Failed to load applications.");
         setApplications([]);
-        //console.log("No existing data from localStorage");
+      } finally {
+        setLoading(false);
       }
     };
-    syncWithStorage();
-    window.addEventListener("focus", syncWithStorage);
-    return () => window.removeEventListener("focus", syncWithStorage);
-  }, []);
+    fetchApplications();
+  }, []); // Empty dependency array means this runs once on mount
 
-  //Changing application values (rank and comment)
-  const updateField = (id: number, field: keyof Application, value: any) => {
+  // Changing application values (rank and lecturerComment)
+  const updateField = async (id: number, field: "rank" | "lecturerComment", value: any) => {
     const updatedApps = applications.map((app) =>
-      app.applicationId === id ? { ...app, [field]: value } : app
+      // Use app.id from backend instead of app.applicationId if your backend returns 'id'
+      app.id === id ? { ...app, [field]: value } : app
     );
     setApplications(updatedApps);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedApps));
-    //console.log("Saved updated applications to localStorage");
+    
+    // Send update to the backend API
+    try {
+      await updateApplication(id, { [field]: value });
+      // console.log(`Updated field ${field} for application ${id}`);
+    } catch (err) {
+      console.error(`Failed to update field ${field} for application ${id}:`, err);
+      // Optionally revert local state or show an error message to the user
+    }
   };
 
   //Sort and filter applications depending on what the user selects here
   const filteredApps = applications
     .filter((app) => {
+      // Assuming application object from backend has courseCode, name, availability, skills
       const course = availableCourses.find((c) => c.code === app.courseCode)?.name || "";
       return (
         course.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        app.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        app.availability.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        app.skills.some((s) => s.toLowerCase().includes(searchTerm.toLowerCase()))
+        app.user?.name?.toLowerCase().includes(searchTerm.toLowerCase()) || // Assuming user relation is loaded and has name
+        app.availability?.toLowerCase().includes(searchTerm.toLowerCase()) || // Assuming availability exists on backend Application
+        // Assuming skills exists on backend Application or is derived
+        // If skills is not on backend Application, this filter might need adjustment
+        app.skills?.some((s) => s.toLowerCase().includes(searchTerm.toLowerCase()))
       );
     })
     .sort((a, b) => {
-      if (sortKey === "courseCode") return a.courseCode.localeCompare(b.courseCode);
-      if (sortKey === "availability") return a.availability.localeCompare(b.availability);
+      // Assuming courseCode and availability exist on backend Application
+      if (sortKey === "courseCode") return (a.courseCode || "").localeCompare(b.courseCode || "");
+      if (sortKey === "availability") return (a.availability || "").localeCompare(b.availability || "");
       return 0;
     });
     //console.log("Filtered and sorted applications");
+
+  if (loading) {
+    return (
+      <div className="flex flex-col min-h-screen">
+        <Header />
+        <LectureNavBar />
+        <div className="flex-grow flex items-center justify-center">
+          <p className="text-white text-xl">Loading applications...</p>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+       <div className="flex flex-col min-h-screen">
+        <Header />
+        <LectureNavBar />
+        <div className="flex-grow flex items-center justify-center">
+          <p className="text-red-500 text-xl">Error loading applications: {error}</p>
+        </div>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -126,16 +152,19 @@ export default function LecturerPage() {
           //Displays the applicants in a grid layout
           <div className="grid grid-cols-3 gap-10">
             {filteredApps.map((app) => (
-              <div key={app.applicationId} className="bg-white bg-opacity-90 border border-white p-6 rounded-2xl">
+              // Use app.id from backend instead of app.applicationId
+              <div key={app.id} className="bg-white bg-opacity-90 border border-white p-6 rounded-2xl">
                 <h3 className="text-xl font-semibold text-gray-800">
                   {availableCourses.find(course => course.code === app.courseCode)?.name || "Unknown Course"}
                 </h3>
-                <p className="text-gray-600"><strong>Name:</strong> {app.name || "N/A"}</p>
-                <p className="text-gray-600"><strong>Application ID:</strong> {app.applicationId}</p>
+                {/* Use app.user?.name and app.id from backend */}
+                <p className="text-gray-600"><strong>Name:</strong> {app.user?.name || "N/A"}</p>
+                <p className="text-gray-600"><strong>Application ID:</strong> {app.id}</p>
+                {/* Assuming role, previousRoles, availability, skills exist on backend Application */}
                 <p className="text-gray-600"><strong>Role:</strong> {app.role}</p>
                 <p className="text-gray-600"><strong>Previous Roles:</strong> {app.previousRoles?.join(", ") || "N/A"}</p>
                 <p className="text-gray-600"><strong>Availability:</strong> {app.availability}</p>
-                <p className="text-gray-600"><strong>Skills:</strong> {app.skills.join(", ")}</p>
+                <p className="text-gray-600"><strong>Skills:</strong> {app.skills?.join(", ") || "N/A"}</p>
                 <p className="text-gray-600"><strong>Academic Credentials:</strong> {app.academicCredentials}</p>
 
                 <div className="mt-4 flex flex-col sm:flex-row gap-4">
@@ -145,8 +174,10 @@ export default function LecturerPage() {
                     <input
                       type="number"
                       className="w-full px-4 py-2 border rounded-md"
+                      // Use app.rank from backend
                       value={app.rank || ""}
-                      onChange={(e) => updateField(app.applicationId, "rank", parseInt(e.target.value) || 0)}
+                      onChange={(e) => updateField(app.id as number, "rank", parseInt(e.target.value) || 0)}
+                      // Adjust max value based on the number of applications from backend
                       min={1}
                       max={applications.length}
                     />
@@ -157,8 +188,9 @@ export default function LecturerPage() {
                     <label className="block font-medium">Leave feedback:</label>
                     <textarea
                       className="w-full px-4 py-2 border rounded-md"
-                      value={app.comment || ""}
-                      onChange={(e) => updateField(app.applicationId, "comment", e.target.value)}
+                      // Use app.lecturerComment from backend
+                      value={app.lecturerComment || ""}
+                      onChange={(e) => updateField(app.id as number, "lecturerComment", e.target.value)}
                       placeholder="Leave feedback for this applicant..."
                     />
                   </div>
