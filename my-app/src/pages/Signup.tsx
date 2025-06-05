@@ -3,19 +3,28 @@ import { NavBar } from "@/components/NavBar";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 
-const USERS_KEY = "dummy_users";
+import { createUser } from "../services/api";
+
+//const USERS_KEY = "dummy_users";
 
 type User = {
+  name: string;
   email: string;
   password: string;
-  role: "Lecturer" | "Tutor";
+  role: "lecture" | "tutor";
 };
 
 export default function Signup() {
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<"Lecturer" | "Tutor">("Lecturer");
+  const [role, setRole] = useState<"lecture" | "tutor">("lecture");
   const [message, setMessage] = useState("");
+
+  const validateName = (name: string) => {
+    // Require at least 2 characters and only letters/spaces
+    return /^[A-Za-z\s]{2,}$/.test(name);
+  };
 
   const validateEmail = (email: string) => {
     //Make sure the email ends with @gmail.com
@@ -30,11 +39,15 @@ export default function Signup() {
     return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[A-Za-z\d@$!%*?&]{8,}$/.test(password);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    //Validate email and password
-    //Display a warning or a message if something's wrong
+    if (!validateName(name)) {
+      //console.log("Name must be at least 2 letters");
+      setMessage("Name must be at least 2 letters.");
+      return;
+    }
+
     if (!validateEmail(email)) {
       //console.log("Invalid email format");
       setMessage("Invalid email format.");
@@ -48,16 +61,27 @@ export default function Signup() {
     }
 
     //Save user data
-    const newUser: User = { email, password, role };
-    const existingUsers = JSON.parse(localStorage.getItem(USERS_KEY) || "[]");
-    existingUsers.push(newUser);
-    localStorage.setItem(USERS_KEY, JSON.stringify(existingUsers));
+    //const newUser: User = { email, password, role };
+    //const existingUsers = JSON.parse(localStorage.getItem(USERS_KEY) || "[]");
+    //existingUsers.push(newUser);
+    //localStorage.setItem(USERS_KEY, JSON.stringify(existingUsers));
     //console.log("New user saved");
 
-    setMessage("Account created successfully!");
-    setTimeout(() => {
-      window.location.href = "/Signin"; //Redirect to signin
-    }, 1500);
+    const newUser: Omit<User, "id"> = { name, email, password, role };
+
+    try {
+      //Send to backend instead of localStorage
+      await createUser(newUser);
+
+      setMessage("Account created successfully!");
+
+      setTimeout(() => {
+        window.location.href = "/Signin";
+      }, 1500);
+    } catch (err) {
+      console.error("Signup failed:", err);
+      setMessage("Failed to create account. Try again later.");
+    }
   };
 
   return (
@@ -71,6 +95,19 @@ export default function Signup() {
 
         <h1 className="text-3xl font-bold mb-6 text-center text-indigo-700">Sign Up</h1>
         <form onSubmit={handleSubmit} className="space-y-4">
+
+          <div>
+            <label className="block mb-1 font-medium">Name</label>
+
+            <input
+              type="text"
+              className="w-full px-4 py-2 border rounded-md"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+          </div>
+
           <div>
             <label className="block mb-1 font-medium">Email</label>
 
@@ -100,12 +137,12 @@ export default function Signup() {
 
             <select
               value={role}
-              onChange={(e) => setRole(e.target.value as "Lecturer" | "Tutor")}
+              onChange={(e) => setRole(e.target.value as "lecture" | "tutor")}
               className="w-full px-4 py-2 border rounded-md"
             >
 
-              <option value="Lecturer">Lecturer</option>
-              <option value="Tutor">Tutor</option>
+              <option value="lecture">Lecturer</option>
+              <option value="tutor">Tutor</option>
               
             </select>
           </div>

@@ -81,3 +81,9 @@ export const updateComment = async (id: number, commentData: Partial<Omit<Commen
 export const deleteComment = async (id: number): Promise<void> => {
   await API.delete(`/comments/${id}`);
 }; 
+
+// Login API
+export const loginUser = async (email: string, password: string): Promise<User> => {
+  const response = await API.post('/auth/login', { email, password });
+  return response.data as User;
+};
