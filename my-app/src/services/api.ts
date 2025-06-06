@@ -23,6 +23,11 @@ export const createUser = async (userData: Omit<User, 'id'>): Promise<User> => {
   return response.data as User;
 };
 
+export const loginUser = async (email: string, password: string): Promise<User> => {
+  const response = await API.post('/users/login', { email, password });
+  return response.data as User;
+};
+
 export const updateUser = async (id: number, userData: Partial<User>): Promise<User> => {
   const response = await API.put(`/users/${id}`, userData);
   return response.data as User;
@@ -81,9 +86,3 @@ export const updateComment = async (id: number, commentData: Partial<Omit<Commen
 export const deleteComment = async (id: number): Promise<void> => {
   await API.delete(`/comments/${id}`);
 }; 
-
-// Login API
-export const loginUser = async (email: string, password: string): Promise<User> => {
-  const response = await API.post('/auth/login', { email, password });
-  return response.data as User;
-};

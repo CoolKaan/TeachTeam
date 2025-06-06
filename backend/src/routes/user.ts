@@ -52,4 +52,25 @@ router.delete('/:id', async (req, res) => {
   res.json({ message: 'User deleted' });
 });
 
+router.post('/login', async (req, res) => {
+  const { email, password } = req.body;
+  console.log("Login attempt:", { email, password });
+
+  try {
+    const user = await getRepository(User).findOne({ where: { email, password } });
+
+    if (!user) {
+      console.log("Login failed: No matching user found");
+      return res.status(401).json({ message: 'Invalid email or password' });
+    }
+
+    console.log("Login successful:", user);
+    res.json(user);
+  } catch (err) {
+    console.error("Login error:", err);
+    res.status(500).json({ message: 'Server error during login' });
+  }
+});
+
+
 export default router; 

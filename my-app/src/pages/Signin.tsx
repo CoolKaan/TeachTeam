@@ -2,8 +2,9 @@ import { useState } from "react";
 import { NavBar } from "@/components/NavBar";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { loginUser } from "../services/api";
 
-const USERS_KEY = "dummy_users";
+//const USERS_KEY = "dummy_users";
 
 export default function Signin() {
   const [email, setEmail] = useState("");
@@ -14,7 +15,7 @@ export default function Signin() {
     return /\S+@\S+\.\S+/.test(email);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     //Validate email
@@ -24,37 +25,59 @@ export default function Signin() {
       return;
     }
 
-    //Retrieve users from localstorage
-    const storedUsers = localStorage.getItem(USERS_KEY);
-    if (!storedUsers) {
-      //console.log("No users in localStorage?");
-      setMessage("No users found.");
-      return;
-    }
+    try {
+      // Backend login
+      const user = await loginUser(email, password);
+      setMessage("Login successful!");
 
-    const users = JSON.parse(storedUsers);
-    const user = users.find(
-      (u: { email: string; password: string }) => u.email === email && u.password === password
-    );
+      setTimeout(() => {
+        if (user.role === "lecture") {
+          window.location.href = "/LectureHome";
+        } else if (user.role === "tutor") {
+          window.location.href = "/TutorHome";
+        }
+      }, 1000);
+
+    } catch (err: any) {
+      if (err.response && err.response.status === 401) {
+        setMessage("Incorrect email or password.");
+      } else {
+        console.error("Unexpected login error:", err);
+        setMessage("Failed to login. Please try again later.");
+      }
+}
+
+    //Retrieve users from localstorage
+    //const storedUsers = localStorage.getItem(USERS_KEY);
+    //if (!storedUsers) {
+      //console.log("No users in localStorage?");
+      //setMessage("No users found.");
+      //return;
+    //}
+
+    //const users = JSON.parse(storedUsers);
+    //const user = users.find(
+      //(u: { email: string; password: string }) => u.email === email && u.password === password
+    //);
 
     //Display a warning or a message if something's wrong
-    if (!user) {
+    //if (!user) {
       //console.log("Incorrect email or password");
-      setMessage("Incorrect email or password.");
-      return;
-    }
+      //setMessage("Incorrect email or password.");
+      //return;
+    //}
 
     //console.log("Login successful");
-    setMessage("Login successful!");
+    //setMessage("Login successful!");
 
-    setTimeout(() => {
+    //setTimeout(() => {
       //Take the user to either lecturer page or the tutor page depending on their account type
-      if (user.role === "Lecturer") {
-        window.location.href = "/LectureHome"; //Redirect to lecturer page
-      } else if (user.role === "Tutor") {
-        window.location.href = "/TutorHome"; //Redirect to tutor page
-      }
-    }, 1000);
+      //if (user.role === "Lecturer") {
+        //window.location.href = "/LectureHome"; //Redirect to lecturer page
+      //} else if (user.role === "Tutor") {
+        //window.location.href = "/TutorHome"; //Redirect to tutor page
+      //}
+    //}, 1000);
   };
 
   return (
