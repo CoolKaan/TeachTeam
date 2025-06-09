@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { NavBar } from "@/components/NavBar";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { TutorNavBar } from "@/components/TutorNavBar";
 
 const availableCourses = [
   { code: "COSC1001", name: "Full Stack Development" },
@@ -132,7 +132,7 @@ export default function Tutors() {
     <div className="flex flex-col min-h-screen">
 
       <Header/>
-      <NavBar/>
+      <TutorNavBar/>
 
       <div className="p-8 max-w-5xl mx-auto">
         <h1 className="text-4xl font-bold text-center mb-10 text-indigo-700">Tutor Application</h1>

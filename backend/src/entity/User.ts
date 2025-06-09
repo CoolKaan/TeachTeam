@@ -1,4 +1,5 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToMany } from 'typeorm';
+import { Course } from './Course';
 
 @Entity()
 export class User {
@@ -16,4 +17,7 @@ export class User {
 
   @Column({ type: 'enum', enum: ['lecture', 'tutor'], nullable: false })
   role!: 'lecture' | 'tutor';
+
+  @ManyToMany(() => Course, course => course.lecturers)
+  lecturerCourses?: Course[];
 } 

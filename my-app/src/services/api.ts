@@ -1,11 +1,28 @@
 import axios from 'axios';
 import { User } from '../types/User';
 import { Application } from '../types/Application';
-import { Comment } from '../types/Comment';
+import { Course } from '../types/Course';
+
+const API_KEY = process.env.NEXT_PUBLIC_API_KEY; // Read from environment variable
 
 const API = axios.create({
   baseURL: process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3001',
 });
+
+// Add a request interceptor to include the API key
+API.interceptors.request.use(
+  (config) => {
+    if (config.headers) {
+      config.headers['x-api-key'] = API_KEY;
+    } else {
+      config.headers = { 'x-api-key': API_KEY };
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
 
 // User API
 export const getAllUsers = async (): Promise<User[]> => {
@@ -38,8 +55,18 @@ export const deleteUser = async (id: number): Promise<void> => {
 };
 
 // Application API
-export const getAllApplications = async (): Promise<Application[]> => {
-  const response = await API.get('/applications');
+export const getAllApplications = async (
+  params?: {
+    lecturerId?: number;
+    candidateName?: string;
+    sessionType?: 'Tutor' | 'Lab Assistant';
+    availability?: 'Full-Time' | 'Part-Time';
+    skill?: string;
+    sortBy?: 'courseName' | 'availability' | 'candidateName';
+    sortOrder?: 'ASC' | 'DESC';
+  }
+): Promise<Application[]> => {
+  const response = await API.get('/applications', { params });
   return response.data as Application[];
 };
 
@@ -53,7 +80,7 @@ export const createApplication = async (applicationData: Omit<Application, 'id' 
   return response.data as Application;
 };
 
-export const updateApplication = async (id: number, applicationData: Partial<Omit<Application, 'user'> & { userId?: number }>): Promise<Application> => {
+export const updateApplication = async (id: number, applicationData: Partial<Omit<Application, 'user' | 'lecturerCourses'> & { userId?: number }>): Promise<Application> => {
   const response = await API.put(`/applications/${id}`, applicationData);
   return response.data as Application;
 };
@@ -62,27 +89,22 @@ export const deleteApplication = async (id: number): Promise<void> => {
   await API.delete(`/applications/${id}`);
 };
 
-// Comment API
-export const getAllComments = async (): Promise<Comment[]> => {
-  const response = await API.get('/comments');
-  return response.data as Comment[];
+// Course API
+export const createCourse = async (courseData: Omit<Course, 'id'>): Promise<Course> => {
+  const response = await API.post('/courses', courseData);
+  return response.data as Course;
 };
 
-export const getCommentById = async (id: number): Promise<Comment> => {
-  const response = await API.get(`/comments/${id}`);
-  return response.data as Comment;
+export const getAllCourses = async (): Promise<Course[]> => {
+  const response = await API.get('/courses');
+  return response.data as Course[];
 };
 
-export const createComment = async (commentData: Omit<Comment, 'id' | 'lecturer'> & { lecturerId: number }): Promise<Comment> => {
-  const response = await API.post('/comments', commentData);
-  return response.data as Comment;
+export const assignCourseToLecturer = async (courseId: number, userId: number): Promise<void> => {
+  await API.post(`/courses/${courseId}/assign/${userId}`);
 };
 
-export const updateComment = async (id: number, commentData: Partial<Omit<Comment, 'lecturer'> & { lecturerId?: number }>): Promise<Comment> => {
-  const response = await API.put(`/comments/${id}`, commentData);
-  return response.data as Comment;
-};
-
-export const deleteComment = async (id: number): Promise<void> => {
-  await API.delete(`/comments/${id}`);
+export const getAssignedCoursesByLecturer = async (userId: number): Promise<Course[]> => {
+  const response = await API.get(`/courses/by-lecturer/${userId}`);
+  return response.data as Course[];
 }; 

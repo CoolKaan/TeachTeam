@@ -1,7 +1,7 @@
 import { ConnectionOptions } from 'typeorm';
 import { User } from './entity/User';
 import { Application } from './entity/Application';
-import { Comment } from './entity/Comment';
+import { Course } from './entity/Course';
 
 const config: ConnectionOptions = {
   type: 'mysql',
@@ -12,7 +12,7 @@ const config: ConnectionOptions = {
   database: 'S4095141',
   synchronize: true,
   logging: false,
-  entities: [User, Application, Comment],
+  entities: [User, Application, Course],
 };
 
 export default config; 

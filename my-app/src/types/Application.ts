@@ -14,4 +14,7 @@ export interface Application {
   skills?: string[];
   previousRoles?: string[];
   academicCredentials: string;
+  semester: string;
+  year: number;
+  status: string;
 } 
