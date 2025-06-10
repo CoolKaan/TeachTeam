@@ -1,13 +1,33 @@
 import Image from "next/image";
 import Link from "next/link";
+import { useState, useEffect } from "react";
 import { Header } from "@/components/Header";
 import { TutorNavBar } from "@/components/TutorNavBar";
 import { MainContent } from "@/components/MainContent";
 import { Footer } from "@/components/Footer";
 import HeroSection from '@/components/HeroSection';
-
+import { getUserById } from "../services/api";
+import { User } from "../types/User";
 
 export default function TutorHome() {
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const userId = localStorage.getItem('userId');
+        if (userId) {
+          const userData = await getUserById(Number(userId));
+          setUser(userData);
+        }
+      } catch (error) {
+        console.error('Failed to fetch user data:', error);
+      }
+    };
+
+    fetchUser();
+  }, []);
+
   return (
 
     <div className="flex flex-col min-h-screen">
@@ -17,7 +37,7 @@ export default function TutorHome() {
         
         <HeroSection backgroundUrl="darya-tryfanava-d55fhArDES0-unsplash.jpg">
           <div className="text-center text-white space-y-4 px-4">
-            <h1 className="text-4xl md:text-6xl font-bold">Welcome potential tutor</h1>
+            <h1 className="text-4xl md:text-6xl font-bold">Welcome {user?.name || 'potential tutor'}</h1>
             <p className="text-lg md:text-xl max-w-2xl mx-auto">
               Apply to be a tutor and showcase your skills to lecturers at the School of Computer Science.
             </p>

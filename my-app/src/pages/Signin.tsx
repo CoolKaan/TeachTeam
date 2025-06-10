@@ -30,6 +30,9 @@ export default function Signin() {
       const user = await loginUser(email, password);
       setMessage("Login successful!");
 
+      // Store user ID in localStorage
+      localStorage.setItem('userId', user.id?.toString() || '');
+
       setTimeout(() => {
         if (user.role === "lecture") {
           window.location.href = "/LectureHome";
