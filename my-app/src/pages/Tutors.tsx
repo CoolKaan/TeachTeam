@@ -248,6 +248,7 @@ export default function Tutors() {
                   <p><strong>Previous Roles:</strong> {app.previousRoles?.join(", ") || "N/A"}</p>
                   <p><strong>Skills:</strong> {app.skills?.join(", ") || "N/A"}</p>
                   <p><strong>Academic Credentials:</strong> {app.academicCredentials}</p>
+                  <p><strong>Comments by Lecturers:</strong> {app.lecturerComment}</p>
                 </li>
               ))}
             </ul>
