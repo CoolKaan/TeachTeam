@@ -20,11 +20,15 @@ router.get('/:id', async (req, res) => {
 // Create new user
 router.post('/', async (req, res) => {
   const repo = getRepository(User);
+  console.log("Signup attempt:", req.body); //Log input
+
   try {
     const user = repo.create(req.body);
     const result = await repo.save(user);
+    console.log("Signup success:", result); //Log result
     res.status(201).json(result);
   } catch (err: any) {
+    console.error("Signup error:", err); //Log error
     res.status(400).json({ message: err.message });
   }
 });

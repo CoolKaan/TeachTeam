@@ -2,10 +2,10 @@ import { User } from './User';
 
 export interface Application {
   id?: number;
-  user: User;
+  user?: User;
   qualifications: string;
   expertise: string;
-  submittedAt: string; // Use string for date for simplicity, can use Date object if needed
+  submittedAt?: string; // Use string for date for simplicity, can use Date object if needed
   rank?: number;
   lecturerComment?: string;
   courseCode: string;
@@ -14,7 +14,4 @@ export interface Application {
   skills?: string[];
   previousRoles?: string[];
   academicCredentials: string;
-  semester: string;
-  year: number;
-  status: string;
 } 
