@@ -43,6 +43,12 @@ export default function LecturerPage() {
     setLoading(true);
     try {
       const params: any = {};
+      // Get userId from localStorage
+      const userId = localStorage.getItem('userId');
+      if (userId) {
+        params.lecturerId = Number(userId);
+      }
+
       // Add filtering parameters if they exist
       if (filterCandidateName) params.candidateName = filterCandidateName;
       if (filterSessionType) params.sessionType = filterSessionType;
